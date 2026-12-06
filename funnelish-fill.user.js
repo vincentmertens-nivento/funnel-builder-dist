@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Funnelish template fill
 // @namespace    funnel-builder
-// @version      0.5.20261206182603
+// @version      0.5.20261206182748
 // @description  Fills Funnelish page copies with content from the funnel-builder repo while the editor loads them. Saving stays manual.
 // @match        https://editor.v2.funnelish.com/*
 // @run-at       document-start
@@ -914,9 +914,13 @@
     // The v2 editor draws a button's headline from style.<device>.font.color and falls back to its own near-white
     // when that is null (rituallabs 2026-12-06: live page Charcoal, editor white). Set it on the template's buttons
     // that sit on the primary colour: desktop always when empty or light, other devices where a font object exists.
-    for (const [name, rule] of Object.entries(TEMPLATE.button_text || {})) {
-      if (name[0] === '_') continue;
-      for (const id of rule.ids || []) {
+    // (the template's named buttons, plus any other block on the primary colour that has a font setting, e.g. the
+    // checkout's order button)
+    const fontIds = new Set();
+    for (const [name, rule] of Object.entries(TEMPLATE.button_text || {})) if (name[0] !== '_') for (const id of rule.ids || []) fontIds.add(id);
+    for (const b of blocks.values()) { const s = S(b); if (s && s.desktop && typeof s.desktop === 'object' && 'font' in s.desktop) fontIds.add(b.id); }
+    {
+      for (const id of fontIds) {
         const b = blocks.get(id), s = b && S(b);
         if (!s || !hasPrimaryBg(s, false)) continue;
         for (const d of ['desktop', 'tablet', 'mobile']) {
@@ -1014,7 +1018,7 @@
             ', ' + report.unchanged + ' already correct, ' + report.warnings.length + ' warning(s).' +
             '<br><b>Last step:</b> in <i>' + esc(hb.slot) + '</i>, delete the <b>✂</b> and the space after it, so it reads “' +
             esc(hb.text.slice(0, 60)) + '”. Then click Save.';
-      el.innerHTML += '<div style="opacity:.7;font-size:11px;margin-top:4px">script 0.5.20261206182603</div>';
+      el.innerHTML += '<div style="opacity:.7;font-size:11px;margin-top:4px">script 0.5.20261206182748</div>';
       const x = document.createElement('span'); x.textContent = '  ✕ close'; x.style.cursor = 'pointer';
       x.onclick = () => el.remove(); el.appendChild(x);
       document.body.appendChild(el);
