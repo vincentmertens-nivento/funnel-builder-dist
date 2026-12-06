@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Funnelish template fill
 // @namespace    funnel-builder
-// @version      0.5.20261206183509
+// @version      0.5.20261206183817
 // @description  Fills Funnelish page copies with content from the funnel-builder repo while the editor loads them. Saving stays manual.
 // @match        https://editor.v2.funnelish.com/*
 // @run-at       document-start
@@ -906,7 +906,7 @@
       const s = S(b); if (!s || !hasPrimaryBg(s, false)) continue;
       for (const d of ['desktop', 'tablet', 'mobile']) if (s[d] && typeof s[d] === 'object') walkText(s[d], b, d);
       if (typeof b.content === 'string' && /color/i.test(b.content)) {          // inline colours in text (the topbar's <strong style>)
-        const nc = b.content.replace(/(color\s*:\s*)([^;"'<>]+)/gi, (m, a, c) => whole.test(c) && recolour(c.trim()) !== c.trim() ? a + recolour(c.trim()) : m);
+        const nc = b.content.replace(/(?<![-\w])(color\s*:\s*)([^;"'<>]+)/gi, (m, a, c) => whole.test(c) && recolour(c.trim()) !== c.trim() ? a + recolour(c.trim()) : m);
         if (nc !== b.content) { r.changed.push({ slot: 'on_primary: ' + b.id + ' text', id: b.id, before: 'light inline colour', after: TO }); b.content = nc; n++; }
       }
       done.add(b.id);
@@ -940,14 +940,17 @@
       for (const b of blocks.values()) {
         if (typeof b.content !== 'string' || !/color/i.test(b.content)) continue;
         const s = S(b); if (s && hasPrimaryBg(s, false)) continue;
-        const nc = b.content.replace(/(color\s*:\s*)([^;"'<>]+)/gi, (m, a, c) => whole.test(c) && hex6(c.trim()) === PRIM ? a + PT : m);
+        const nc = b.content.replace(/(?<![-\w])(color\s*:\s*)([^;"'<>]+)/gi, (m, a, c) => whole.test(c) && hex6(c.trim()) === PRIM ? a + PT : m);
         if (nc !== b.content) { r.changed.push({ slot: 'primary_text: ' + b.id, id: b.id, before: 'primary inline colour', after: PT }); b.content = nc; }
       }
       // text colour keys (not backgrounds, borders, shadows) in the primary colour, on blocks not on the primary colour
       const walkPT = (o, b, path) => {
         for (const k of Object.keys(o)) {
           const v = o[k];
-          if (typeof v === 'string') {
+          if (typeof v === 'string' && k === 'html' && /color/i.test(v)) {     // Custom HTML blocks (checkout 'FACEBOOK KORTING' banner)
+            const nv = v.replace(/(?<![-\w])(color\s*:\s*)(#[0-9a-fA-F]{3,8}|rgba?\([^)]*\))/gi, (m, a, c) => hex6(c) === PRIM ? a + PT : m);
+            if (nv !== v) { r.changed.push({ slot: 'primary_text: ' + b.id + ' html', id: b.id, before: 'primary text in html', after: PT }); o[k] = nv; }
+          } else if (typeof v === 'string') {
             if (/colou?r$/i.test(k) && !NOT_TEXT.test(k) && whole.test(v) && hex6(v.trim()) === PRIM) { r.changed.push({ slot: 'primary_text: ' + b.id + ' ' + path + k, id: b.id, before: v, after: PT }); o[k] = PT + (v.trim().length === 9 ? v.trim().slice(7) : ''); }
           } else if (v && typeof v === 'object' && !NOT_TEXT.test(k)) walkPT(v, b, path + k + '.');
         }
@@ -1044,7 +1047,7 @@
             ', ' + report.unchanged + ' already correct, ' + report.warnings.length + ' warning(s).' +
             '<br><b>Last step:</b> in <i>' + esc(hb.slot) + '</i>, delete the <b>✂</b> and the space after it, so it reads “' +
             esc(hb.text.slice(0, 60)) + '”. Then click Save.';
-      el.innerHTML += '<div style="opacity:.7;font-size:11px;margin-top:4px">script 0.5.20261206183509</div>';
+      el.innerHTML += '<div style="opacity:.7;font-size:11px;margin-top:4px">script 0.5.20261206183817</div>';
       const x = document.createElement('span'); x.textContent = '  ✕ close'; x.style.cursor = 'pointer';
       x.onclick = () => el.remove(); el.appendChild(x);
       document.body.appendChild(el);
