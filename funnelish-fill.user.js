@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Funnelish template fill
 // @namespace    funnel-builder
-// @version      0.5.20261206173430
+// @version      0.5.20261206174409
 // @description  Fills Funnelish page copies with content from the funnel-builder repo while the editor loads them. Saving stays manual.
 // @match        https://editor.v2.funnelish.com/*
 // @run-at       document-start
@@ -911,6 +911,23 @@
       }
       done.add(b.id);
     }
+    // The v2 editor draws a button's headline from style.<device>.font.color and falls back to its own near-white
+    // when that is null (rituallabs 2026-12-06: live page Charcoal, editor white). Set it on the template's buttons
+    // that sit on the primary colour: desktop always when empty or light, other devices where a font object exists.
+    for (const [name, rule] of Object.entries(TEMPLATE.button_text || {})) {
+      if (name[0] === '_') continue;
+      for (const id of rule.ids || []) {
+        const b = blocks.get(id), s = b && S(b);
+        if (!s || !hasPrimaryBg(s, false)) continue;
+        for (const d of ['desktop', 'tablet', 'mobile']) {
+          if (!s[d] || typeof s[d] !== 'object') continue;
+          if (d !== 'desktop' && !(s[d].font && typeof s[d].font === 'object')) continue;
+          s[d].font = (s[d].font && typeof s[d].font === 'object') ? s[d].font : {};
+          const c = s[d].font.color;
+          if (c == null || c === '' || (whole.test(c) && light(c))) { r.changed.push({ slot: 'on_primary: ' + id + ' ' + d + '.font.color', id, before: c, after: TO }); s[d].font.color = TO; n++; }
+        }
+      }
+    }
     // blocks the template names as sitting on the primary colour must exist (the sticky bar's button has a white
     // background in the master: its dark text stays, so it is correctly left alone)
     const named = new Set();
@@ -997,7 +1014,7 @@
             ', ' + report.unchanged + ' already correct, ' + report.warnings.length + ' warning(s).' +
             '<br><b>Last step:</b> in <i>' + esc(hb.slot) + '</i>, delete the <b>✂</b> and the space after it, so it reads “' +
             esc(hb.text.slice(0, 60)) + '”. Then click Save.';
-      el.innerHTML += '<div style="opacity:.7;font-size:11px;margin-top:4px">script 0.5.20261206173430</div>';
+      el.innerHTML += '<div style="opacity:.7;font-size:11px;margin-top:4px">script 0.5.20261206174409</div>';
       const x = document.createElement('span'); x.textContent = '  ✕ close'; x.style.cursor = 'pointer';
       x.onclick = () => el.remove(); el.appendChild(x);
       document.body.appendChild(el);
