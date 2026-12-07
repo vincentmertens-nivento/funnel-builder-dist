@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Funnelish template fill
 // @namespace    funnel-builder
-// @version      0.5.20261207150304
+// @version      0.5.20261207150610
 // @description  Fills Funnelish page copies with content from the funnel-builder repo while the editor loads them. Saving stays manual.
 // @match        https://editor.v2.funnelish.com/*
 // @run-at       document-start
@@ -212,7 +212,7 @@
     const add = () => {
       if (!document.body) return setTimeout(add, 300);
       const b = document.createElement('button');
-      b.textContent = '✂ Fill this page (' + (PAGES[String(pageId)].content.slug || PAGES[String(pageId)].template) + ') · v0.5.20261207150304'; // the version shows BEFORE filling (user 2026-12-07)
+      b.textContent = '✂ Fill this page (' + (PAGES[String(pageId)].content.slug || PAGES[String(pageId)].template) + ') · v0.5.20261207150610'; // the version shows BEFORE filling (user 2026-12-07)
       b.style.cssText = 'position:fixed;z-index:2147483647;right:16px;bottom:16px;padding:10px 16px;border:0;border-radius:8px;' +
         'background:#1F5E57;color:#fff;font:600 13px system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.25)';
       b.onclick = () => { try { sessionStorage.setItem(FLAG, '1'); } catch (e) {} location.reload(); };
@@ -483,7 +483,10 @@
         }
         if (slot.kind === 'text_html') {
           b.content = String(b.content || '').replace(/<p data-crumb="1"[^>]*>[\s\S]*?<\/p>/, '');   // a breadcrumb is added again after
-          if (strip(b.content) === plainOf(value) && !slot.master_html) { r.unchanged++; continue; }
+          // same words is not enough: bold/italic may have changed (user 2026-12-07: bold added later never reached the page)
+          const nStrong = h => (String(h).match(/<(strong|b)\b/g) || []).length;
+          if (strip(b.content) === plainOf(value) && !slot.master_html &&
+              nStrong(b.content) === nStrong(render(b.content, value).html)) { r.unchanged++; continue; }
           // a slot with master_html is always filled into the MASTER's markup (repairs a page an older fill changed)
           const w = render(slot.master_html || b.content, value);
           if (w.lostFormatting) r.warnings.push(key + ': bold text in the original was replaced by plain text');
@@ -1047,7 +1050,7 @@
             ', ' + report.unchanged + ' already correct, ' + report.warnings.length + ' warning(s).' +
             '<br><b>Last step:</b> in <i>' + esc(hb.slot) + '</i>, delete the <b>✂</b> and the space after it, so it reads “' +
             esc(hb.text.slice(0, 60)) + '”. Then click Save.';
-      el.innerHTML += '<div style="opacity:.7;font-size:11px;margin-top:4px">script 0.5.20261207150304</div>';
+      el.innerHTML += '<div style="opacity:.7;font-size:11px;margin-top:4px">script 0.5.20261207150610</div>';
       const x = document.createElement('span'); x.textContent = '  ✕ close'; x.style.cursor = 'pointer';
       x.onclick = () => el.remove(); el.appendChild(x);
       document.body.appendChild(el);
